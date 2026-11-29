@@ -1,0 +1,194 @@
+{
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "statement": "the demo seed serves only the frozen 8-value enum, and launcher_queued, disconnected, cancel_requested, outcome_unknown, not_started and superseded each carry the prescribed served/client/remote triple",
+      "tests": [
+        "tests/api.test.mjs::demo mode fills every panel"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-002",
+      "statement": "all 16 lifecycle states, the frozen-enum value provisioning, and one unrecognised value ingested through POST /api/v1/ingest/attempts are served as table[raw] (unknown -> unknown), with remote_state verbatim and client_state equal to the raw lifecycle or null (provisioning is served as provisioning with client_state null)",
+      "tests": [
+        "tests/api.test.mjs::every lifecycle state is served through the attempt/1 table"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-003",
+      "regression": true,
+      "statement": "review accepts only client_state succeeded and retry refuses an in-flight attempt except client_state cancel_requested; accepted serves succeeded but is not reviewable, and a rejected attempt serves succeeded but is not reviewable because the guard reads client_state",
+      "tests": [
+        "tests/api.test.mjs::the review and retry guards decide on the client lifecycle"
+      ],
+      "verification": "test"
+    }
+  ],
+  "assumptions": [
+    "the control plane stores the raw launcher lifecycle verbatim and never calls the worker launcher directly",
+    "an unrecognised raw value is not a lifecycle state: it serves unknown, keeps remote_state, and has client_state null",
+    "stats and observability intentionally keep reading the internal raw state; only the HTTP attempt representation applies the table",
+    "the pane displays the served enum but uses client_state for its attempt action predicates",
+    "the table has exactly one row for each of the 16 ATTEMPT_STATES; no new lifecycle or served states are introduced"
+  ],
+  "attempt_state_rationale": {
+    "accepted": "terminal success after the review was accepted",
+    "cancel_requested": "still in flight until the launcher confirms the cancel, so it is not cancelled yet",
+    "disconnected": "the plane lost the launcher path and is waiting to reconnect/reconcile, so it can assert neither running nor a terminal outcome",
+    "dispatching": "dispatch was accepted and the worker or sandbox is being prepared",
+    "launcher_queued": "waiting in the launcher queue, so nothing is provisioning yet",
+    "not_started": "terminal: the launcher refused to start the attempt, an unsuccessful terminal state",
+    "outcome_unknown": "the outcome was never observed",
+    "rejected": "terminal: the review rejected the run, but the run itself completed; the served state describes the run, the review outcome stays in client_state",
+    "starting": "sandbox/service start happens before work is observable, which is provisioning",
+    "superseded": "terminal: replaced by a later attempt, which is a cancellation rather than a failure",
+    "provisioning": "the raw value is already the frozen served enum; it has no lifecycle equivalent, so client_state is null"
+  },
+  "attempt_state_table": {
+    "accepted": "succeeded",
+    "backoff": "backoff",
+    "cancel_requested": "running",
+    "cancelled": "cancelled",
+    "disconnected": "backoff",
+    "dispatching": "provisioning",
+    "failed": "failed",
+    "launcher_queued": "queued",
+    "not_started": "failed",
+    "outcome_unknown": "unknown",
+    "queued": "queued",
+    "rejected": "succeeded",
+    "running": "running",
+    "starting": "provisioning",
+    "succeeded": "succeeded",
+    "superseded": "cancelled",
+    "provisioning": "provisioning"
+  },
+  "authorization": {
+    "human_gates": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish"
+    ],
+    "not_authorized": [
+      "merge",
+      "deploy",
+      "restart",
+      "tag",
+      "release",
+      "publish",
+      "force-push",
+      "branch deletion"
+    ]
+  },
+  "contract_version": "acdd/1",
+  "dependencies": [
+    "B3 (mojomast/workflow#177, merged 4d22c070 as 1ea44bea) freezes the rizzstack.attempt/1 vocabulary: queued, provisioning, running, backoff, succeeded, failed, cancelled; unknown is the control plane's explicit fallback for a value outside the 16-state client lifecycle.",
+    "r1 contract 2997e966ac0307a47836826f80ea55da1dcc1bcaee003b3e3bfc100e7fc7ca4c was rejected because it passed the 16-state client lifecycle through as served state instead of the frozen enum.",
+    "Base source_rev is origin/main 2c536a8e7410f8d3a29d7e87dfa0c6e96c3e8810 at branch creation."
+  ],
+  "evidence_required": [
+    "red",
+    "green",
+    "review"
+  ],
+  "id": "wave-b-b5b-r2",
+  "interfaces": [
+    {
+      "change": "modify",
+      "kind": "module",
+      "name": "src/columns.mjs attempt state table",
+      "notes": "Add SERVED_ATTEMPT_STATES, the 17-row ATTEMPT_STATE_TABLE above, and mapAttemptState(raw) -> {state, remote_state, client_state}. client_state is raw iff raw is in ATTEMPT_STATES, else null; state is ATTEMPT_STATE_TABLE[raw] when raw is a table key (including provisioning, whose client_state is null), otherwise unknown."
+    },
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "src/db.mjs attempt presentation",
+      "notes": "presentAttempt() adds remote_state and client_state for every stored attempt. The internal `state` stays the raw lifecycle so stats and observability keep their existing inputs; inFlight stays derived from the raw terminal set."
+    },
+    {
+      "change": "modify",
+      "kind": "http",
+      "name": "src/server.mjs attempt responses",
+      "notes": "Map `state` through the table for GET /api/v1/attempts, GET /api/v1/attempts/:id, the linked attempts in GET /api/v1/board/tasks/:id and the overview inFlight array. Response shape is otherwise unchanged."
+    },
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "src/control.mjs review/retry guards",
+      "notes": "Review tests client_state succeeded (the legacy review alias stays in the condition but is unreachable because review is not in ATTEMPT_STATES). Retry tests client_state cancel_requested. Neither guard reads served state."
+    },
+    {
+      "change": "modify",
+      "kind": "ui",
+      "name": "public/app.js attempt actions",
+      "notes": "Retry and review buttons read client_state so cancel_requested stays retryable and an accepted attempt (served succeeded) is not offered a second review."
+    }
+  ],
+  "outcome": {
+    "observable_behavior": [
+      "GET /api/v1/attempts, GET /api/v1/attempts/<id>, the linked attempts in GET /api/v1/board/tasks/<id> and the overview inFlight array serve `state` only from {queued, provisioning, running, backoff, succeeded, failed, cancelled, unknown}.",
+      "`state` is ATTEMPT_STATE_TABLE[client_state]; a raw value outside ATTEMPT_STATES serves unknown rather than being passed through.",
+      "`remote_state` is the raw lifecycle string verbatim; `client_state` is that string when it is one of the 16 ATTEMPT_STATES and null otherwise.",
+      "The review guard accepts only client_state succeeded and the retry guard refuses an in-flight attempt except client_state cancel_requested; neither guard reads the served `state`.",
+      "Internal lifecycle consumers (stats, observability) keep the raw state; only the HTTP attempt representation applies the table."
+    ],
+    "summary": "orbit-control-plane never serves a raw launcher lifecycle string in `state`. Every attempt response maps the raw lifecycle through an explicit 17-row table into the frozen rizzstack.attempt/1 enum (queued, provisioning, running, backoff, succeeded, failed, cancelled, unknown). `remote_state` keeps the raw string verbatim and `client_state` carries the raw string only when it is one of the 16 src/columns.mjs ATTEMPT_STATES. The review and retry guards decide on client_state, so their meaning survives the narrower served vocabulary."
+  },
+  "risk": {
+    "blast_radius": "the control-plane attempt API (list, detail, task detail, overview), the pane's attempt actions, and the review/retry guards",
+    "reasons": [
+      "changes what the control plane reports for every attempt and what its review/retry guards accept"
+    ],
+    "tier": "medium"
+  },
+  "scope": {
+    "assigned_files": [
+      "src/columns.mjs",
+      "src/control.mjs",
+      "src/db.mjs",
+      "src/server.mjs",
+      "public/app.js"
+    ],
+    "prohibited": [
+      "tests/api.test.mjs",
+      "package.json",
+      "package-lock.json",
+      "CHANGELOG.md",
+      ".github/workflows/**"
+    ],
+    "read_only": [
+      "src/seed.mjs",
+      "src/ingest.mjs",
+      "src/stats.mjs",
+      "src/observability.mjs",
+      "tests/helpers.mjs"
+    ],
+    "test_files": [
+      "tests/api.test.mjs"
+    ]
+  },
+  "source_rev": "2c536a8e7410f8d3a29d7e87dfa0c6e96c3e8810",
+  "tdd": {
+    "applicable": false,
+    "reason": "node:test suite; bundlebees TDD collection is pytest-only. The frozen test file is the RED commit and was run RED on this source_rev before the implementation.",
+    "test_first": true
+  },
+  "title": "The control plane serves only the frozen rizzstack.attempt/1 state enum, with the client lifecycle preserved beside it",
+  "verification": {
+    "commands": [
+      "node --test tests/api.test.mjs"
+    ],
+    "independent": true,
+    "integration": false
+  },
+  "review": {
+    "status": "approved",
+    "approved_by": "Kyle (owner) typed: approved: 9076c905 (wave-b-b5b-r2), valid only if contract freeze accepts it unchanged; the dry run accepted it unchanged, 2026-11-29",
+    "approved_at": "2026-11-29T16:35:46Z",
+    "contract_sha256": "9076c905ca6f0edbac2a083103e1f059203ee3e0935069c00a020d2d60a6a222"
+  }
+}
