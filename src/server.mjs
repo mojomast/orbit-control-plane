@@ -207,7 +207,7 @@ export function createContext(config) {
       heartbeats: store.listHeartbeats(),
       launchers: store.listLaunchers(),
       inFlight: attempts.filter(attempt => attempt.inFlight),
-      queueDepth: attempts.filter(attempt => attempt.state === 'queued' || attempt.state === 'launcher_queued').length,
+      queueDepth: attempts.filter(attempt => attempt.state === 'queued').length,
       openIntents: intents.filter(intent => intent.status === 'queued' || intent.status === 'leased').length,
       recentAudit: store.listAudit(8),
     };

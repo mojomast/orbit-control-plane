@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { COLUMNS, toColumn, isTerminalAttempt } from './columns.mjs';
+import { COLUMNS, toColumn, isTerminalAttempt, mapAttemptState } from './columns.mjs';
 import { normalizeApprovalEvent } from './approvals.mjs';
 
 const SCHEMA = `
@@ -736,6 +736,7 @@ function presentTask(row) {
 }
 
 function presentAttempt(row) {
+  const mapped = mapAttemptState(row.state);
   return {
     attemptId: row.attempt_id,
     taskId: row.task_id,
@@ -743,7 +744,9 @@ function presentAttempt(row) {
     groupId: row.group_id,
     groupName: row.group_name,
     generation: row.generation,
-    state: row.state,
+    state: mapped.state,
+    remote_state: mapped.remote_state,
+    client_state: mapped.client_state,
     detail: row.detail || '',
     node: row.node,
     sandbox: row.sandbox,

@@ -44,6 +44,44 @@ export const ATTEMPT_STATES = [
   'rejected',
 ];
 
+export const SERVED_ATTEMPT_STATES = [
+  'queued', 'provisioning', 'running', 'backoff', 'succeeded', 'failed', 'cancelled', 'unknown',
+];
+
+export const ATTEMPT_STATE_TABLE = [
+  { lifecycle: 'queued', state: 'queued' },
+  { lifecycle: 'launcher_queued', state: 'queued' },
+  { lifecycle: 'dispatching', state: 'provisioning' },
+  { lifecycle: 'starting', state: 'provisioning' },
+  { lifecycle: 'running', state: 'running' },
+  { lifecycle: 'backoff', state: 'backoff' },
+  { lifecycle: 'disconnected', state: 'backoff' },
+  { lifecycle: 'cancel_requested', state: 'running' },
+  { lifecycle: 'outcome_unknown', state: 'unknown' },
+  { lifecycle: 'not_started', state: 'failed' },
+  { lifecycle: 'succeeded', state: 'succeeded' },
+  { lifecycle: 'failed', state: 'failed' },
+  { lifecycle: 'cancelled', state: 'cancelled' },
+  { lifecycle: 'superseded', state: 'cancelled' },
+  { lifecycle: 'accepted', state: 'succeeded' },
+  { lifecycle: 'rejected', state: 'succeeded' },
+  { lifecycle: 'provisioning', state: 'provisioning' },
+];
+
+const LIFECYCLE_STATES = new Set(ATTEMPT_STATES);
+const SERVED_BY_LIFECYCLE = new Map(ATTEMPT_STATE_TABLE.map(row => [row.lifecycle, row.state]));
+
+export function mapAttemptState(value) {
+  const remoteState = value == null ? '' : String(value);
+  return {
+    state: SERVED_BY_LIFECYCLE.get(remoteState) || 'unknown',
+    remote_state: remoteState,
+    client_state: LIFECYCLE_STATES.has(remoteState) ? remoteState : null,
+  };
+}
+
+export const map_attempt_state = mapAttemptState;
+
 export const TERMINAL_ATTEMPTS = new Set([
   'succeeded', 'failed', 'cancelled', 'superseded', 'not_started', 'accepted', 'rejected',
 ]);
