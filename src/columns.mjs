@@ -51,3 +51,33 @@ export const TERMINAL_ATTEMPTS = new Set([
 export function isTerminalAttempt(state) {
   return TERMINAL_ATTEMPTS.has(state);
 }
+
+const SERVED_BY_LIFECYCLE = {
+  queued: 'queued',
+  launcher_queued: 'queued',
+  dispatching: 'provisioning',
+  starting: 'provisioning',
+  running: 'running',
+  backoff: 'backoff',
+  disconnected: 'backoff',
+  cancel_requested: 'running',
+  outcome_unknown: 'unknown',
+  not_started: 'failed',
+  succeeded: 'succeeded',
+  failed: 'failed',
+  cancelled: 'cancelled',
+  superseded: 'cancelled',
+  accepted: 'succeeded',
+  rejected: 'succeeded',
+  provisioning: 'provisioning',
+};
+
+const LIFECYCLE_ATTEMPTS = new Set(ATTEMPT_STATES);
+
+export function toServedState(state) {
+  return SERVED_BY_LIFECYCLE[state] || 'unknown';
+}
+
+export function toClientState(state) {
+  return LIFECYCLE_ATTEMPTS.has(state) ? state : null;
+}
