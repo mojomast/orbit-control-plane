@@ -1,0 +1,46 @@
+{
+  "branch": "feat/wave-b-b5b-r2",
+  "contract_id": "wave-b-b5b-r2",
+  "contract_sha256": "7f088e7857384a7043ad9cf763d69ef099dd0408dbb71c0001525e6a3f416a2b",
+  "derived_from": {
+    "approved_at": "2026-11-29T17:01:47Z",
+    "approved_by": "approved: 7f088e78 (wave-b-b5b-r2, tests-only RED 672cc15a; full 7f088e7857384a7043ad9cf763d69ef099dd0408dbb71c0001525e6a3f416a2b), 2026-11-29",
+    "contract": ".rizzstack/contracts/7f088e7857384a7043ad9cf763d69ef099dd0408dbb71c0001525e6a3f416a2b.json"
+  },
+  "id": "wave-b-b5b-r2",
+  "lease_version": "rizzstack.lease/1",
+  "review": {
+    "approved_at": "2026-11-29T17:01:47Z",
+    "approved_by": "approved: 7f088e78 (wave-b-b5b-r2, tests-only RED 672cc15a; full 7f088e7857384a7043ad9cf763d69ef099dd0408dbb71c0001525e6a3f416a2b), 2026-11-29",
+    "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+    "status": "frozen"
+  },
+  "scope": {
+    "assigned_files": [
+      "src/columns.mjs",
+      "src/control.mjs",
+      "src/db.mjs",
+      "src/server.mjs",
+      "public/app.js"
+    ],
+    "prohibited": [
+      "tests/api.test.mjs",
+      "package.json",
+      "package-lock.json",
+      "CHANGELOG.md",
+      ".github/workflows/**"
+    ],
+    "read_only": [
+      "src/seed.mjs",
+      "src/ingest.mjs",
+      "src/stats.mjs",
+      "src/observability.mjs",
+      "tests/helpers.mjs"
+    ],
+    "test_files": [
+      "tests/api.test.mjs"
+    ]
+  },
+  "slice": "wave-b-b5b-r2",
+  "source_rev": "672cc15af09fd85cd19a06cf80efebf31abc191b"
+}
