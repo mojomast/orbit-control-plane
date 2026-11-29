@@ -101,7 +101,7 @@
    "change": "modify",
    "kind": "module",
    "name": "src/columns.mjs attempt state table",
-   "notes": "Add SERVED_ATTEMPT_STATES, the 16-row ATTEMPT_STATE_TABLE above, and mapAttemptState(raw) -> {state, remote_state, client_state}. client_state is raw iff raw is in ATTEMPT_STATES, else null; state is the table row, or unknown when client_state is null."
+   "notes": "Add SERVED_ATTEMPT_STATES, the 17-row ATTEMPT_STATE_TABLE above, and mapAttemptState(raw) -> {state, remote_state, client_state}. client_state is raw iff raw is in ATTEMPT_STATES, else null; state is ATTEMPT_STATE_TABLE[raw] when raw is a table key (including provisioning, whose client_state is null), otherwise unknown."
   },
   {
    "change": "modify",
@@ -136,7 +136,7 @@
    "The review guard accepts only client_state succeeded and the retry guard refuses an in-flight attempt except client_state cancel_requested; neither guard reads the served `state`.",
    "Internal lifecycle consumers (stats, observability) keep the raw state; only the HTTP attempt representation applies the table."
   ],
-  "summary": "orbit-control-plane never serves a raw launcher lifecycle string in `state`. Every attempt response maps the raw lifecycle through an explicit 16-row table into the frozen rizzstack.attempt/1 enum (queued, provisioning, running, backoff, succeeded, failed, cancelled, unknown). `remote_state` keeps the raw string verbatim and `client_state` carries the raw string only when it is one of the 16 src/columns.mjs ATTEMPT_STATES. The review and retry guards decide on client_state, so their meaning survives the narrower served vocabulary."
+  "summary": "orbit-control-plane never serves a raw launcher lifecycle string in `state`. Every attempt response maps the raw lifecycle through an explicit 17-row table into the frozen rizzstack.attempt/1 enum (queued, provisioning, running, backoff, succeeded, failed, cancelled, unknown). `remote_state` keeps the raw string verbatim and `client_state` carries the raw string only when it is one of the 16 src/columns.mjs ATTEMPT_STATES. The review and retry guards decide on client_state, so their meaning survives the narrower served vocabulary."
  },
  "risk": {
   "blast_radius": "the control-plane attempt API (list, detail, task detail, overview), the pane's attempt actions, and the review/retry guards",
