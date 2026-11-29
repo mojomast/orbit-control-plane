@@ -29,7 +29,8 @@ const SERVED_BY_LIFECYCLE = {
   cancelled: 'cancelled',
   superseded: 'cancelled',
   accepted: 'succeeded',
-  rejected: 'failed',
+  rejected: 'succeeded',
+  provisioning: 'provisioning',
 };
 
 test('demo mode fills every panel', async () => {
@@ -140,7 +141,7 @@ test('sse receives an update after ingest', async () => {
 test('every lifecycle state is served through the attempt/1 table', async () => {
   const ctx = await boot();
   try {
-    const rows = [...LIFECYCLE_STATES, 'mystery_state'].map((state, index) => ({
+    const rows = [...LIFECYCLE_STATES, 'provisioning', 'mystery_state'].map((state, index) => ({
       attemptId: `att_map_${index}`,
       taskId: `t_map_${index}`,
       state,
@@ -163,7 +164,7 @@ test('every lifecycle state is served through the attempt/1 table', async () => 
       assert.equal(attempt.remote_state, row.state, row.state);
       assert.equal(attempt.client_state, LIFECYCLE_STATES.includes(row.state) ? row.state : null, row.state);
     }
-    const unknownId = `att_map_${LIFECYCLE_STATES.length}`;
+    const unknownId = `att_map_${LIFECYCLE_STATES.length + 1}`;
     const detail = await (await fetch(`${ctx.base}/api/v1/attempts/${unknownId}`, { headers: bearer(VIEWER) })).json();
     assert.equal(detail.attempt.state, 'unknown');
     assert.equal(detail.attempt.remote_state, 'mystery_state');
@@ -182,6 +183,7 @@ test('the review and retry guards decide on the client lifecycle', async () => {
         { attemptId: 'att_cancelling', state: 'cancel_requested', taskId: 't3', node: 'node-a' },
         { attemptId: 'att_accepted', state: 'accepted', taskId: 't4', node: 'node-a' },
         { attemptId: 'att_failed', state: 'failed', taskId: 't5', node: 'node-a' },
+        { attemptId: 'att_rejected', state: 'rejected', taskId: 't6', node: 'node-a' },
       ] }),
     });
     assert.equal(ingest.status, 200);
@@ -194,5 +196,6 @@ test('the review and retry guards decide on the client lifecycle', async () => {
     assert.equal((await control('att_live', 'retry')).status, 409);
     assert.equal((await control('att_cancelling', 'retry')).status, 202, 'a cancelling attempt is retryable');
     assert.equal((await control('att_failed', 'retry')).status, 202);
+    assert.equal((await control('att_rejected', 'review', { accepted: true })).status, 409, 'rejected serves succeeded but is not reviewable');
   } finally { await ctx.stop(); }
 });
