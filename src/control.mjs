@@ -110,7 +110,7 @@ export function cancelAttempt(store, actor, attemptId) {
 export function retryAttempt(store, actor, attemptId) {
   const attempt = store.getAttempt(attemptId);
   if (!attempt) fail(404, 'unknown attempt');
-  if (attempt.inFlight && attempt.state !== 'cancel_requested') fail(409, 'retry is for a finished attempt');
+  if (attempt.inFlight && attempt.client_state !== 'cancel_requested') fail(409, 'retry is for a finished attempt');
   const intent = store.enqueueIntent('attempt.retry', {
     attemptId,
     taskId: attempt.taskId,
@@ -125,7 +125,7 @@ export function retryAttempt(store, actor, attemptId) {
 export function reviewAttempt(store, actor, attemptId, body) {
   const attempt = store.getAttempt(attemptId);
   if (!attempt) fail(404, 'unknown attempt');
-  if (attempt.state !== 'succeeded' && attempt.state !== 'review') fail(409, 'only a succeeded attempt can be reviewed');
+  if (attempt.client_state !== 'succeeded' && attempt.client_state !== 'review') fail(409, 'only a succeeded attempt can be reviewed');
   if (typeof body.accepted !== 'boolean') fail(400, 'accepted must be true or false');
   const note = text(body.note, 500, 'note');
   const intent = store.enqueueIntent('attempt.review', {

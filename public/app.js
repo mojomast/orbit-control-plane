@@ -339,9 +339,9 @@ function attemptDetail(attempt) {
     full.inputManifestSha256 ? el('p', { class: 'hash', text: `manifest ${full.inputManifestSha256}` }) : null,
     el('div', { class: 'row' }, [
       full.inFlight ? el('button', { class: 'btn danger', onclick: () => actAttempt(full.attemptId, 'cancel') }, 'Cancel') : null,
-      !full.inFlight || full.state === 'cancel_requested' ? el('button', { class: 'btn', onclick: () => actAttempt(full.attemptId, 'retry') }, 'Retry') : null,
-      full.state === 'succeeded' ? el('button', { class: 'btn good', onclick: () => actAttempt(full.attemptId, 'review', { accepted: true, note: 'accepted from control plane' }) }, 'Accept review') : null,
-      full.state === 'succeeded' ? el('button', { class: 'btn', onclick: () => actAttempt(full.attemptId, 'review', { accepted: false, note: 'changes requested' }) }, 'Reject review') : null,
+      !full.inFlight || full.client_state === 'cancel_requested' ? el('button', { class: 'btn', onclick: () => actAttempt(full.attemptId, 'retry') }, 'Retry') : null,
+      full.client_state === 'succeeded' ? el('button', { class: 'btn good', onclick: () => actAttempt(full.attemptId, 'review', { accepted: true, note: 'accepted from control plane' }) }, 'Accept review') : null,
+      full.client_state === 'succeeded' ? el('button', { class: 'btn', onclick: () => actAttempt(full.attemptId, 'review', { accepted: false, note: 'changes requested' }) }, 'Reject review') : null,
     ]),
     el('h3', { text: 'Changed files' }),
     ...(full.files || []).map(file => el('p', {}, [

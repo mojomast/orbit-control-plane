@@ -15,6 +15,7 @@ import { buildStats, snapshotSample } from './stats.mjs';
 import { handleGrok } from './grok.mjs';
 import { seedDemo } from './seed.mjs';
 import { createColabStore } from './colab.mjs';
+import { toServedState } from './columns.mjs';
 
 const PUBLIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml' };
@@ -148,14 +149,14 @@ export function createContext(config) {
     if (req.method === 'GET' && taskMatch) {
       const task = store.getTask(decodeURIComponent(taskMatch[1]));
       if (!task) return send(res, 404, { error: 'unknown task' });
-      return send(res, 200, { task });
+      return send(res, 200, { task: { ...task, attempts: task.attempts.map(serveAttempt) } });
     }
-    if (req.method === 'GET' && path === '/api/v1/attempts') return send(res, 200, { attempts: store.listAttempts() });
+    if (req.method === 'GET' && path === '/api/v1/attempts') return send(res, 200, { attempts: store.listAttempts().map(serveAttempt) });
     const attemptMatch = path.match(/^\/api\/v1\/attempts\/([^/]+)$/);
     if (req.method === 'GET' && attemptMatch) {
       const attempt = store.getAttempt(decodeURIComponent(attemptMatch[1]));
       if (!attempt) return send(res, 404, { error: 'unknown attempt' });
-      return send(res, 200, { attempt });
+      return send(res, 200, { attempt: serveAttempt(attempt) });
     }
     if (req.method === 'GET' && path === '/api/v1/events') {
       const events = store.listEvents(url.searchParams.get('since') || 0, url.searchParams.get('limit') || 200);
@@ -196,7 +197,7 @@ export function createContext(config) {
   }
 
   function overview() {
-    const attempts = store.listAttempts();
+    const attempts = store.listAttempts().map(serveAttempt);
     const intents = store.listIntents();
     return {
       demo: !!config.demo,
@@ -207,7 +208,7 @@ export function createContext(config) {
       heartbeats: store.listHeartbeats(),
       launchers: store.listLaunchers(),
       inFlight: attempts.filter(attempt => attempt.inFlight),
-      queueDepth: attempts.filter(attempt => attempt.state === 'queued' || attempt.state === 'launcher_queued').length,
+      queueDepth: attempts.filter(attempt => attempt.state === 'queued').length,
       openIntents: intents.filter(intent => intent.status === 'queued' || intent.status === 'leased').length,
       recentAudit: store.listAudit(8),
     };
@@ -242,6 +243,10 @@ export function createContext(config) {
   }
 
   return { handle, upgrade, store, hub, broker, config, close };
+}
+
+function serveAttempt(attempt) {
+  return { ...attempt, state: toServedState(attempt.state) };
 }
 
 function staticFile(req, res, url) {
