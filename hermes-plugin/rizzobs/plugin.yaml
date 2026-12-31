@@ -1,6 +1,6 @@
 # Native Hermes plugin manifest (v2). Keep provides_* in sync with register().
 name: rizzobs
-version: "0.1.0"
+version: "0.2.0"
 description: >-
   Read-only rizzstack observability for Hermes chat. One tool, rizz_observability,
   turns a redacted snapshot file (bees in flight, token usage, failures and
@@ -18,7 +18,7 @@ tags:
   - read-only
 manifest_version: 2
 api_version: 1
-requires_hermes: ">=0.23.0"
+requires_hermes: ">=1.1.0"
 provides_tools:
   - rizz_observability
 provides_hooks: []
