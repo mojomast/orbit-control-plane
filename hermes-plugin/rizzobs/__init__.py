@@ -10,13 +10,19 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 
-def register(ctx) -> None:
-    skills_dir = _ROOT / "skills"
-    if skills_dir.is_dir() and hasattr(ctx, "register_skill"):
-        for child in sorted(p for p in skills_dir.iterdir() if p.is_dir()):
-            skill_md = child / "SKILL.md"
-            if skill_md.is_file():
-                ctx.register_skill(child.name, skill_md)
-    from rizzobs_plugin.tools import register_tools
 
-    register_tools(ctx)
+from hermes_sdk import Plugin
+from rizzobs_plugin import hermes_adapter as _sdk
+
+plugin = Plugin()
+_sdk.activate(plugin)
+_sdk.register_skills(plugin, Path(__file__).resolve().parent)
+
+
+class _Declarations:
+    def register_tool(self, *, output_schema=None, **kwargs):
+        _sdk.add_tool(plugin, **kwargs)
+
+
+from rizzobs_plugin.tools import register_tools
+register_tools(_Declarations())

@@ -34,15 +34,9 @@ def data_dir() -> Path:
     if _test_dir is not None:
         return _test_dir
     try:
-        from plugins.plugin_storage import plugin_data_dir  # type: ignore
+        from . import hermes_adapter
 
-        return Path(plugin_data_dir("rizzobs"))
-    except Exception:
-        pass
-    try:
-        from hermes_constants import get_hermes_home  # type: ignore
-
-        return Path(get_hermes_home()) / "plugin-data" / "rizzobs"
+        return Path(hermes_adapter.services().data_dir)
     except Exception:
         return Path.home() / ".hermes" / "plugin-data" / "rizzobs"
 

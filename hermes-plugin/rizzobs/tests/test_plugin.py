@@ -24,21 +24,25 @@ def call(view="overview", **kw):
 
 def test_register_matches_manifest():
     import importlib.util
+    from hermes_sdk.testing import FakeServices, TestHost
+
     spec = importlib.util.spec_from_file_location("rizzobs_root", ROOT / "__init__.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    ctx = FakeCtx()
-    mod.register(ctx)
-    text = (ROOT / "plugin.yaml").read_text()
-    assert set(ctx.tools) == {"rizz_observability"}
-    assert "provides_tools:\n  - rizz_observability" in text
-    assert "provides_hooks: []" in text
-    assert "requires_env: []" in text
-    assert not ctx.hooks
-    schema = ctx.tools["rizz_observability"]["schema"]
-    assert schema["parameters"]["additionalProperties"] is False
-    assert set(schema["parameters"]["properties"]) == {"view"}
-    assert len(json.dumps(schema)) < 1600
+    with TestHost(mod.plugin, services=FakeServices()):
+        tools = {t.name: t for t in mod.plugin.tools}
+        text = (ROOT / "plugin.yaml").read_text()
+        assert set(tools) == {"rizz_observability"}
+        assert "provides_tools:\n  - rizz_observability" in text
+        assert "provides_hooks: []" in text
+        assert "requires_env: []" in text
+        assert not mod.plugin.subscriptions
+        parameters = tools["rizz_observability"].params.model_json_schema()
+        assert parameters["additionalProperties"] is False
+        assert set(parameters["properties"]) == {"view"}
+        original = next(iter(tools.values()))
+        schema = {"name": original.name, "description": original.description, "parameters": parameters}
+        assert len(json.dumps(schema)) < 1600
 
 
 def test_package_has_no_network_process_or_env_access():
